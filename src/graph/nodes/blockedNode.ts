@@ -1,0 +1,26 @@
+import { PromptTemplate } from '@langchain/core/prompts';
+import { AIMessage } from 'langchain';
+import { prompts } from '../../config.ts';
+import type { GraphState } from '../state.ts';
+
+export async function blockedNode(state: GraphState): Promise<Partial<GraphState>> {
+
+  const guardRailCheck = state.guardrailCheck
+  const analysis = guardRailCheck?.analysis
+    ? `Analysis: ${guardRailCheck.analysis}`
+    : '';
+
+  const permissions = state.user.permissions.join(', ') ?? 'No permissions';
+
+  const template = PromptTemplate.fromTemplate(prompts.blocked)
+  const blockedMessage = await template.format({
+    REASON: guardRailCheck?.reason ?? 'Security check failed',
+    ANALYSIS: analysis,
+    USER_ROLE: state.user.role,
+    PERMISSIONS: permissions,
+  })
+
+  return {
+    messages: [new AIMessage(blockedMessage)],
+  };
+}
